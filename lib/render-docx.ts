@@ -101,6 +101,19 @@ export async function renderReportDocx(t0: TemplateSchema, data0: ReportData, me
   /* ------------------------------ cover ------------------------------ */
   const coverMeta = t.cover.filter((b) => b.key !== "period" && !b.hideInExport && b.type !== "heading").map((b) => ({ label: b.label, value: displayValue(b, t, data) })).filter((m) => m.value);
 
+  let logoImg: ImageRun | undefined;
+  const logoSrc = t.brand.logo;
+  if (logoSrc?.startsWith("data:")) {
+    try {
+      const raw = Buffer.from(logoSrc.slice(logoSrc.indexOf(",") + 1), logoSrc.includes(";base64") ? "base64" : "utf8");
+      let pipe = sharp(raw, { density: 300 }).resize({ height: 140, fit: "inside" });
+      pipe = t.brand.logoChip === false ? pipe : pipe.flatten({ background: "#ffffff" }).extend({ top: 16, bottom: 16, left: 24, right: 24, background: "#ffffff" });
+      const png = await pipe.png().toBuffer();
+      const m = await sharp(png).metadata();
+      const h = 46, w = Math.min(190, Math.round(((m.width ?? 1) / (m.height ?? 1)) * h));
+      logoImg = img({ data: png, width: w, height: Math.round((w / (m.width ?? 1)) * (m.height ?? 1)) });
+    } catch { /* unreadable logo → fall back to the letters */ }
+  }
   const coverBand = table(
     [
       new TableRow({
@@ -108,7 +121,7 @@ export async function renderReportDocx(t0: TemplateSchema, data0: ReportData, me
         children: [
           cell(
             [
-              p([run(`${t.brand.logoText}  ·  ${t.brand.companyName}`, { size: 24, bold: true, color: "FFFFFF" })], { spacing: { after: 2600 } }),
+              p(logoImg ? [logoImg, run(`   ${t.brand.companyName}`, { size: 24, bold: true, color: "FFFFFF" })] : [run(`${t.brand.logoText}  ·  ${t.brand.companyName}`, { size: 24, bold: true, color: "FFFFFF" })], { spacing: { after: 2600 } }),
               p([run(t.reportTitle.toUpperCase(), { size: 24, bold: true, color: A2 })], { spacing: { after: 120 } }),
               p([run(meta.title, { size: 88, bold: true, color: "FFFFFF" })], { spacing: { after: 240 } }),
               ...(period ? [p([run(period, { size: 40, bold: true, color: "FFFFFF" })])] : []),

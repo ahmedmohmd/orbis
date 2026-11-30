@@ -16,7 +16,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const { id } = await params;
   const row = await getReportWithTemplate(id);
   if (!row) return new Response("Not found", { status: 404 });
-  const html = renderReportHtml(row.template.schema, await inlineAssets(row.report.data), { title: row.report.title, period: row.report.period });
+  const html = renderReportHtml(await inlineAssets(row.template.schema), await inlineAssets(row.report.data), { title: row.report.title, period: row.report.period });
   try {
     const pdf = await renderPdf(html);
     // attach every original photo to the PDF itself (paperclip / Attachments panel of any PDF reader)

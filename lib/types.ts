@@ -169,6 +169,10 @@ export interface Section {
 export interface Brand {
   companyName: string;
   logoText: string;
+  /** company logo (replaces the letters on the cover); stored as /api/assets/<id> */
+  logo?: string;
+  /** put the logo on a white rounded tile so any logo colour is readable on the cover (default true) */
+  logoChip?: boolean;
   accent: string;
   accent2: string;
   footer: string;

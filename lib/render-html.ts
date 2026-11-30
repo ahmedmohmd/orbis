@@ -335,7 +335,7 @@ export function renderReportHtml(t0: TemplateSchema, data0: ReportData, meta: Re
       ${cs === "clean" ? "" : `${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path d="M-20 ${790 + i * 24} C 160 ${720 + i * 16}, 300 ${890 + i * 10}, 480 ${800 + i * 20} S 760 ${730 + i * 22}, 840 ${810 + i * 18}" fill="none" stroke="url(#wv)" stroke-width="${1.8 - i * 0.14}" opacity="${0.95 - i * 0.1}"/>`).join("")}`}
     </svg>
     <div class="cover-in">
-      <div class="cover-top"><div class="logo">${esc(brand.logoText)}</div><div><div class="company">${esc(brand.companyName)}</div><div class="company-sub">${esc(brand.footer.split("·")[1]?.trim() || "")}</div></div></div>
+      <div class="cover-top">${brand.logo ? `<div class="logo-img${brand.logoChip === false ? "" : " chip"}"><img src="${esc(brand.logo)}" alt=""></div>` : `<div class="logo">${esc(brand.logoText)}</div>`}<div><div class="company">${esc(brand.companyName)}</div><div class="company-sub">${esc(brand.footer.split("·")[1]?.trim() || "")}</div></div></div>
       <div class="cover-main">
         <div class="eyebrow"><i></i>${esc(t.reportTitle)}</div>
         <h1>${esc(meta.title)}</h1>
@@ -449,6 +449,8 @@ body{font-family:Inter,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;co
 .cover-in{position:relative;box-sizing:border-box;height:100%;padding:22mm 18mm 20mm;display:flex;flex-direction:column;justify-content:space-between}
 .cover-top{display:flex;align-items:center;gap:14px}
 .logo{width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;font-size:18px;letter-spacing:.5px;box-shadow:none}
+.logo-img{display:flex;align-items:center;height:58px;flex:none}.logo-img img{display:block;height:100%;max-width:210px;object-fit:contain}
+.logo-img.chip{background:#fff;border-radius:15px;padding:8px 12px}
 .company{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:13px}
 .company-sub{font-size:10.5px;opacity:.65;letter-spacing:.06em;margin-top:2px}
 .eyebrow{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:color-mix(in srgb,var(--accent2) 72%,#fff)}

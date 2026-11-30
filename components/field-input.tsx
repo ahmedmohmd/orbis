@@ -166,9 +166,10 @@ function TableEditor({ block: b, rows, onChange }: { block: Block; rows: Row[]; 
         open={imp}
         onOpenChange={setImp}
         title="Import rows from Excel"
-        description={`Columns are matched by position: ${cols.map((c) => c.label).join(" → ")}. Group titles, sub-headers and total rows are kept.`}
+        description="Pick the sheet and check which sheet column fills each table column. Group titles, sub-headers and total rows are kept."
+        target={cols}
         action={rows.length ? "Add the rows below the existing ones" : "Import rows"}
-        onImport={(t) => onChange([...rows, ...remapRows(t, cols)])}
+        onImport={(t, map) => onChange([...rows, ...remapRows(t, cols, map)])}
       />
     </div>
   );

@@ -105,3 +105,7 @@ Downloads are streamed, so Vercel's 4.5 MB response limit does not apply.
 - **Table look**: striped rows, spreadsheet lines, compact, hide header. Per column: type, width, align, decimals, bold.
 - **In a report**: every row can be a Row / Group title / Sub-header / Total; "Import Excel / paste" adds rows to the table.
 - The export now: cover fills the page exactly, annexes have their own index page, photo file names/notes are no longer printed, the "At a glance" page fills the page.
+
+## Company logo (v5)
+Settings -> Company -> **Company logo**: upload a PNG / JPG / SVG / WebP. It replaces the letters in the cover header (PDF and Word); a white tile behind it keeps any logo readable. Removing it brings the letters back.
+Importing Excel rows into a report table now shows a **column mapping** (matched by title, adjustable) and lists any sheet columns the table does not have.

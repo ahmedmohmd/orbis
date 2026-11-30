@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Building2, Check, Eye, FileOutput, FileText, Image as ImageIcon, LayoutTemplate, Loader2, Palette, Save, Settings as SettingsIcon, Sparkles } from "lucide-react";
+import { Building2, Check, Eye, FileOutput, FileText, Image as ImageIcon, LayoutTemplate, Loader2, Palette, Save, Settings as SettingsIcon, Sparkles, Trash2, Upload } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { uploadImage } from "@/lib/upload";
 import { renderReportHtml } from "@/lib/render-html";
 import { THEMES, resolveTheme } from "@/lib/themes";
 import type { ReportSettings, TemplateSchema } from "@/lib/types";
@@ -62,6 +63,8 @@ export function SettingsPage({ templates, templateId, initialName, initialSchema
   const setSt = (p: Partial<ReportSettings>) => setSchema((s) => ({ ...s, settings: { ...(s.settings ?? {}), ...p } }));
   const setBrand = (p: Partial<TemplateSchema["brand"]>) => setSchema((s) => ({ ...s, brand: { ...s.brand, ...p } }));
   const theme = resolveTheme(schema.brand);
+  const logoInput = useRef<HTMLInputElement>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
 
   const saveNow = useCallback(async () => {
     clearTimeout(timer.current);
@@ -178,6 +181,29 @@ export function SettingsPage({ templates, templateId, initialName, initialSchema
           {tab === "company" && (
             <Section title="Company & wording" desc="Texts printed on the cover and on every page.">
               <div className="grid gap-5">
+                <div className="grid gap-2">
+                  <Label>Company logo</Label>
+                  <div className="flex flex-wrap items-center gap-4 rounded-xl border p-3">
+                    <div className="grid h-20 w-48 place-items-center rounded-lg" style={{ background: `linear-gradient(135deg, ${theme.deep}, ${theme.mid})` }}>
+                      {schema.brand.logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={schema.brand.logo} alt="Logo" className={cn("max-h-14 max-w-40 object-contain", schema.brand.logoChip !== false && "rounded-xl bg-white p-1.5")} />
+                      ) : (
+                        <span className="grid size-12 place-items-center rounded-2xl text-lg font-extrabold text-white" style={{ background: `linear-gradient(135deg, ${theme.accent}, ${theme.accent2})` }}>{schema.brand.logoText}</span>
+                      )}
+                    </div>
+                    <div className="grid gap-2">
+                      <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setLogoBusy(true); try { setBrand({ logo: await uploadImage(f) }); } catch (er) { alert((er as Error).message); } finally { setLogoBusy(false); } }} />
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" disabled={logoBusy} onClick={() => logoInput.current?.click()}>{logoBusy ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}{schema.brand.logo ? "Replace logo" : "Upload logo"}</Button>
+                        {schema.brand.logo && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setBrand({ logo: undefined })}><Trash2 className="size-4" />Remove</Button>}
+                      </div>
+                      <label className="flex items-center gap-2 text-sm"><Switch checked={schema.brand.logoChip !== false} onCheckedChange={(v) => setBrand({ logoChip: v })} />White tile behind the logo</label>
+                    </div>
+                  </div>
+                  <span className="text-xs text-muted-foreground">Shown in the cover header (PDF and Word) instead of the letters. PNG, JPG, SVG or WebP; a wide logo with a transparent background works best. Without a logo the letters below are used.</span>
+                </div>
+                <div className="grid gap-1.5"><Label>Letters (used when there is no logo)</Label><Input className="w-32" maxLength={4} value={schema.brand.logoText} onChange={(e) => setBrand({ logoText: e.target.value })} /></div>
                 <div className="grid gap-1.5"><Label>Company name</Label><Input value={schema.brand.companyName} onChange={(e) => setBrand({ companyName: e.target.value })} /><span className="text-xs text-muted-foreground">Printed on the cover and in the page footer.</span></div>
                 <div className="grid gap-1.5"><Label>Footer text</Label><Input value={schema.brand.footer} onChange={(e) => setBrand({ footer: e.target.value })} placeholder="e.g. Confidential – for internal use" /><span className="text-xs text-muted-foreground">Appears after the company name at the bottom of every page.</span></div>
                 <div className="grid gap-1.5"><Label>Page header text</Label><Input value={st.headerText ?? ""} onChange={(e) => setSt({ headerText: e.target.value })} placeholder="Leave empty for “Report title · Period”" /><span className="text-xs text-muted-foreground">Small text at the top of every page.</span></div>

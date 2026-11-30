@@ -4,7 +4,8 @@ import { FileSpreadsheet, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Select, Textarea } from "@/components/ui/input";
-import { gridToTable, type ImportedTable } from "@/lib/table-import";
+import { autoMap, gridToTable, type ImportedTable } from "@/lib/table-import";
+import type { Column } from "@/lib/types";
 import { parseDelimited, readXlsx, type Sheet } from "@/lib/xlsx-read";
 
 const KIND_CLS: Record<string, string> = {
@@ -14,14 +15,17 @@ const KIND_CLS: Record<string, string> = {
 };
 
 /** Import a table from an Excel sheet (.xlsx), a CSV file, or cells pasted from Excel / Sheets. */
-export function TableImportDialog({ open, onOpenChange, title, description, action, onImport }: {
+export function TableImportDialog({ open, onOpenChange, title, description, action, target, onImport }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
   description: string;
   action: string;
-  onImport: (t: ImportedTable) => void;
+  /** when given, the sheet columns are mapped onto these table columns (shown as a mapping step) */
+  target?: Column[];
+  onImport: (t: ImportedTable, map?: number[]) => void;
 }) {
+  const [over, setOver] = useState<Record<number, number>>({});
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [sheet, setSheet] = useState(0);
   const [text, setText] = useState("");
@@ -40,12 +44,12 @@ export function TableImportDialog({ open, onOpenChange, title, description, acti
     if (!f) return;
     setErr(""); setName(f.name);
     try {
-      if (/\.xlsx$|\.xlsm$/i.test(f.name)) { setSheets(await readXlsx(await f.arrayBuffer())); setSheet(0); setText(""); }
+      if (/\.xlsx$|\.xlsm$/i.test(f.name)) { setSheets(await readXlsx(await f.arrayBuffer())); setSheet(0); setText(""); setOver({}); }
       else if (/\.(csv|tsv|txt)$/i.test(f.name)) { setSheets([]); setText(await f.text()); }
       else setErr("Please choose an .xlsx or .csv file (for old .xls files: Save As .xlsx in Excel first).");
     } catch (e) { setErr((e as Error).message); }
   }
-  const reset = () => { setSheets([]); setText(""); setErr(""); setName(""); setSheet(0); };
+  const reset = () => { setOver({}); setSheets([]); setText(""); setErr(""); setName(""); setSheet(0); };
 
   return (
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) reset(); }}>
@@ -83,7 +87,28 @@ export function TableImportDialog({ open, onOpenChange, title, description, acti
               </div>
             </div>
           )}
-          <Button disabled={!parsed || !parsed.rows.length} onClick={() => { onImport(parsed!); onOpenChange(false); reset(); }}>{action}</Button>
+          {parsed && parsed.rows.length > 0 && target && (() => {
+            const auto = autoMap(parsed, target);
+            const map = target.map((_, i) => over[i] ?? auto[i]);
+            const unused = parsed.columns.filter((_, j) => !map.includes(j));
+            return (
+              <div className="grid gap-2 rounded-lg border p-3">
+                <p className="text-xs font-medium">Which sheet column goes into each table column?</p>
+                {target.map((c, i) => (
+                  <div key={c.key} className="flex items-center gap-2 text-xs">
+                    <span className="w-40 shrink-0 truncate font-semibold" title={c.label}>{c.label}</span>
+                    <span className="text-muted-foreground">←</span>
+                    <Select className="h-8 flex-1 text-xs" value={map[i]} onChange={(e) => setOver((o) => ({ ...o, [i]: Number(e.target.value) }))}>
+                      <option value={-1}>— leave empty —</option>
+                      {parsed.columns.map((s, j) => <option key={s.key} value={j}>{s.label}</option>)}
+                    </Select>
+                  </div>
+                ))}
+                {unused.length > 0 && <p className="text-[11px] text-amber-600">Not imported: {unused.map((u) => u.label).join(", ")}. This table has {target.length} column{target.length === 1 ? "" : "s"}; to bring in every column of the sheet, add them in Settings → Template (table field → “Create from Excel sheet”).</p>}
+              </div>
+            );
+          })()}
+          <Button disabled={!parsed || !parsed.rows.length} onClick={() => { onImport(parsed!, target ? target.map((_, i) => over[i] ?? autoMap(parsed!, target)[i]) : undefined); onOpenChange(false); reset(); }}>{action}</Button>
         </div>
       </DialogContent>
     </Dialog>

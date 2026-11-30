@@ -96,14 +96,30 @@ export function gridToTable(grid: Grid): ImportedTable {
   return { columns, rows: out, hideHeader };
 }
 
-/** Map rows of an imported sheet onto existing columns by position (used when filling a report). */
-export function remapRows(imp: ImportedTable, columns: Column[]): Row[] {
+const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, "");
+
+/** For every target column, the index of the sheet column that feeds it (-1 = none). Matches by column title first, then by position. */
+export function autoMap(imp: ImportedTable, columns: Column[]): number[] {
+  const taken = new Set<number>();
+  const map = columns.map((c) => {
+    const j = imp.columns.findIndex((s, i) => !taken.has(i) && (norm(s.label) === norm(c.label) || norm(s.label) === norm(c.key)) && norm(s.label) !== "");
+    if (j >= 0) taken.add(j);
+    return j;
+  });
+  return map.map((j, i) => {
+    if (j >= 0) return j;
+    return i < imp.columns.length && !taken.has(i) ? (taken.add(i), i) : -1;
+  });
+}
+
+/** Map rows of an imported sheet onto existing columns (map[i] = sheet column for table column i). */
+export function remapRows(imp: ImportedTable, columns: Column[], map: number[] = autoMap(imp, columns)): Row[] {
   const from = imp.columns.map((c) => c.key);
   return imp.rows.map((r) => {
     if (r.__k === "group") return { [columns[0]?.key ?? from[0]]: r[from[0]], __k: "group" };
     const o: Row = {};
     columns.forEach((c, i) => {
-      const v = r[from[i]];
+      const v = map[i] >= 0 ? r[from[map[i]]] : "";
       o[c.key] = c.type === "number" ? (v === "" || v == null ? "" : typeof v === "number" ? v : Number(String(v).replace(/,/g, "")) || "") : v == null ? "" : typeof v === "number" ? String(v) : v;
     });
     if (r.__k) o.__k = r.__k;
